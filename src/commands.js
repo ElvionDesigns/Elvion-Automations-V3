@@ -18,7 +18,7 @@ const commands = [
       .setDescription("Show the server setup checklist."))
     .addSubcommand((sub) => sub
       .setName("panel")
-      .setDescription("Publish an Crystal Designs panel.")
+      .setDescription("Publish a Crystal Designs panel.")
       .addStringOption((option) => option
         .setName("type")
         .setDescription("Which panel should be published?")
