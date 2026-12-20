@@ -13,7 +13,6 @@ const commands = [
   new SlashCommandBuilder()
     .setName("elvion")
     .setDescription("Manage Elvion Automations V3.")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand((sub) => sub
       .setName("setup")
       .setDescription("Show the server setup checklist."))
