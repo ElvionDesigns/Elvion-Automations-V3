@@ -211,7 +211,19 @@ async function handleInteraction(interaction, client, logger) {
       }
 
       if (ticket.type === "commission") {
-        await GuildConfig.updateOne({ guildId: ticket.guildId }, { $inc: { commissionCompleted: 1 } });
+        const updatedConfig = await GuildConfig.findOneAndUpdate(
+          { guildId: ticket.guildId },
+          { $inc: { commissionCompleted: 1 } },
+          { new: true }
+        );
+        const commissionPanel = updatedConfig?.panels?.get("commissions");
+        if (commissionPanel?.channelId && commissionPanel?.messageId) {
+          const panelChannel = await client.channels.fetch(commissionPanel.channelId).catch(() => null);
+          const panelMessage = panelChannel
+            ? await panelChannel.messages.fetch(commissionPanel.messageId).catch(() => null)
+            : null;
+          if (panelMessage) await panelMessage.edit(buildPanel("commissions", updatedConfig.commissionCompleted));
+        }
       }
       await interaction.update({ content: `Thank you for rating Elvion ${rating}/5. Your ticket is now closed.`, components: [] });
       const channel = await client.channels.fetch(ticket.channelId).catch(() => null);
