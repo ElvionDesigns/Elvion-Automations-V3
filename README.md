@@ -39,6 +39,16 @@ The bot needs permission to manage channels, send messages, view channels, read 
 
 The Main Store panel's Browse button displays the active product catalogue. Each product listing links to its configured Roblox Gamepass. Automatic purchase verification, order matching and DM delivery are not yet enabled; do not advertise this as automated checkout until the Roblox purchase integration is implemented and tested.
 
+## Marketplace and loyalty foundation
+- `/elvion marketplace add` — create @here, @everyone, giveaway, or custom-channel packages with a Robux price and duration.
+- `/elvion marketplace delete` — deactivate a package.
+- `/elvion marketplace post` — publish active packages to a chosen channel.
+- The Marketplace panel's Browse button displays the active packages.
+- `/elvion loyalty balance` — any server member can check their points.
+- `/elvion loyalty adjust` — administrators can add or deduct points.
+
+Marketplace package checkout, Robux payment verification, scheduled ad publication, and automatic loyalty rewards/redemption are not yet active. Loyalty balances are stored persistently in MongoDB; staff adjustments are currently the only way points are added or removed.
+
 Available panel types: verification, helpline, commissions, marketplace, store, customer, reviews, staff, applications, giveaways and analytics.
 
 ## Configuration
