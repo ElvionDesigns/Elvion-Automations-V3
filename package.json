@@ -1,0 +1,22 @@
+{
+  "name": "elvion-automations-v3",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Elvion Automations V3 — Discord-based business automation platform.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "deploy:commands": "node src/deploy-commands.js",
+    "check": "node --check src/index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "discord.js": "^14.25.1",
+    "dotenv": "^16.4.7",
+    "mongoose": "^8.9.5",
+    "pino": "^9.6.0"
+  }
+}
