@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const pino = require("pino");
 const { loadConfig } = require("./config/env");
 const { handleInteraction } = require("./handlers/interactions");
+const { relayDmMessage, relayStaffMessage } = require("./services/tickets");
 
 const logger = pino({ level: process.env.LOG_LEVEL || "info" });
 
@@ -23,6 +24,15 @@ async function main() {
 
   client.once(Events.ClientReady, (readyClient) => {
     logger.info({ tag: readyClient.user.tag }, "Elvion Automations V3 is online");
+  });
+
+  client.on(Events.MessageCreate, async (message) => {
+    try {
+      if (message.channel.isDMBased()) await relayDmMessage(message, logger);
+      else await relayStaffMessage(message, logger);
+    } catch (error) {
+      logger.error({ err: error, messageId: message.id }, "Ticket message relay failed");
+    }
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
