@@ -29,11 +29,11 @@ async function openTicket({ client, user, guildId, type, commissionType, details
   const categoryId = type === "helpline"
     ? config.channels?.helplineCategoryId
     : config.channels?.commissionsCategoryId;
-  if (!categoryId) throw new Error(`The ${type} category has not been configured. Ask a server administrator to run /elvion configure.`);
+  if (!categoryId) throw new Error(`The ${type} category has not been configured. Ask a server administrator to run /crystal configure.`);
 
   const guild = await client.guilds.fetch(guildId);
   const member = await guild.members.fetch(user.id).catch(() => null);
-  if (!member) throw new Error("You must be a member of the Elvion server to open a ticket.");
+  if (!member) throw new Error("You must be a member of the Crystal Designs server to open a ticket.");
 
   const category = await guild.channels.fetch(categoryId).catch(() => null);
   if (!category || category.type !== ChannelType.GuildCategory) throw new Error("The configured ticket category no longer exists.");
@@ -52,7 +52,7 @@ async function openTicket({ client, user, guildId, type, commissionType, details
     name: `${type}-${safeName}`.slice(0, 90),
     type: ChannelType.GuildText,
     parent: category.id,
-    topic: `Elvion ${type} ticket • Customer ID: ${user.id}`,
+    topic: `Crystal Designs ${type} ticket • Customer ID: ${user.id}`,
     permissionOverwrites: [
       { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
       { id: user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks] },
@@ -95,7 +95,7 @@ async function openTicket({ client, user, guildId, type, commissionType, details
   await user.send({
     embeds: [new EmbedBuilder().setColor(BLUE)
       .setTitle(type === "helpline" ? "Your Helpline is open" : "Your commission request is open")
-      .setDescription(`Your private conversation has been created in Elvion. Reply to this DM to speak with our team. Your ticket reference is ${ticket.id}.`)
+      .setDescription(`Your private conversation has been created in Crystal Designs. Reply to this DM to speak with our team. Your ticket reference is ${ticket.id}.`)
       .setTimestamp()]
   });
 
@@ -137,7 +137,7 @@ async function relayStaffMessage(message, logger) {
     .setColor(BLUE)
     .setAuthor({ name: message.member?.displayName || message.author.tag, iconURL: message.author.displayAvatarURL() })
     .setDescription(message.content?.slice(0, 4000) || "Our team sent an attachment.")
-    .setFooter({ text: "Elvion Team • Reply directly to this DM" })
+    .setFooter({ text: "Crystal Designs Team • Reply directly to this DM" })
     .setTimestamp();
   const files = [...message.attachments.values()].map((a) => a.url);
   await user.send({ embeds: [embed], files }).catch((error) => logger.warn({ err: error, userId: ticket.userId }, "Could not deliver staff DM relay"));
