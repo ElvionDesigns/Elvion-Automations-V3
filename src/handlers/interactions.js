@@ -6,6 +6,7 @@ const {
 const GuildConfig = require("../models/GuildConfig");
 const Ticket = require("../models/Ticket");
 const StaffStats = require("../models/StaffStats");
+const Product = require("../models/Product");
 const { buildPanel, definitions } = require("../panels/definitions");
 const { commissionOptions, openTicket, ticketControls } = require("../services/tickets");
 
@@ -53,6 +54,70 @@ async function handleInteraction(interaction, client, logger) {
         return interaction.reply({ content: "You need Manage Server permission to use this command.", ephemeral: true });
       }
       const subcommand = interaction.options.getSubcommand();
+
+      if (interaction.options.getSubcommandGroup(false) === "product") {
+        const action = subcommand;
+        if (action === "add") {
+          const name = interaction.options.getString("name", true).trim();
+          const priceRobux = interaction.options.getInteger("price", true);
+          const gamepassId = interaction.options.getString("gamepass_id", true).trim();
+          const description = interaction.options.getString("description") || "";
+          const imageUrl = interaction.options.getString("image_url") || "";
+          const category = interaction.options.getString("category") || "General";
+          if (!/^\\d{5,20}$/.test(gamepassId)) return interaction.reply({ content: "Please enter a valid numeric Roblox Gamepass ID.", ephemeral: true });
+          if (imageUrl && !/^https:\\/\\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
+          const product = await Product.create({ guildId: interaction.guildId, name, priceRobux, gamepassId, description, imageUrl, category, sellerId: interaction.user.id });
+          return interaction.reply({ content: `Added **${product.name}** to the Main Store catalogue for **R${product.priceRobux}**. Product ID: \`${product.id}\`.`, ephemeral: true });
+        }
+
+        if (action === "edit") {
+          const name = interaction.options.getString("name", true);
+          const product = await Product.findOne({ guildId: interaction.guildId, name, active: true });
+          if (!product) return interaction.reply({ content: "I couldn't find an active product with that name.", ephemeral: true });
+          const newName = interaction.options.getString("new_name");
+          const price = interaction.options.getInteger("price");
+          const gamepassId = interaction.options.getString("gamepass_id");
+          const description = interaction.options.getString("description");
+          const imageUrl = interaction.options.getString("image_url");
+          if (gamepassId && !/^\\d{5,20}$/.test(gamepassId)) return interaction.reply({ content: "Please enter a valid numeric Roblox Gamepass ID.", ephemeral: true });
+          if (imageUrl && !/^https:\\/\\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
+          if (newName !== null) product.name = newName.trim();
+          if (price !== null) product.priceRobux = price;
+          if (gamepassId !== null) product.gamepassId = gamepassId;
+          if (description !== null) product.description = description;
+          if (imageUrl !== null) product.imageUrl = imageUrl;
+          await product.save();
+          return interaction.reply({ content: `Updated **${product.name}** successfully.`, ephemeral: true });
+        }
+
+        if (action === "delete") {
+          const name = interaction.options.getString("name", true);
+          const product = await Product.findOneAndUpdate({ guildId: interaction.guildId, name, active: true }, { $set: { active: false } }, { new: true });
+          if (!product) return interaction.reply({ content: "I couldn't find an active product with that name.", ephemeral: true });
+          return interaction.reply({ content: `Removed **${product.name}** from the Main Store catalogue.`, ephemeral: true });
+        }
+
+        if (action === "post") {
+          const name = interaction.options.getString("name", true);
+          const channel = interaction.options.getChannel("channel", true);
+          const product = await Product.findOne({ guildId: interaction.guildId, name, active: true });
+          if (!product) return interaction.reply({ content: "I couldn't find an active product with that name.", ephemeral: true });
+          const embed = new EmbedBuilder().setColor(0x397fc4).setTitle(product.name)
+            .setDescription(product.description || "Available from the Elvion Main Store.")
+            .addFields(
+              { name: "Price", value: `R${product.priceRobux.toLocaleString("en-GB")}`, inline: true },
+              { name: "Category", value: product.category, inline: true },
+              { name: "Seller", value: `<@!${product.sellerId}>`, inline: true },
+              { name: "Purchase", value: `[Open Roblox Gamepass](https://www.roblox.com/game-pass/${product.gamepassId})` }
+            ).setFooter({ text: `Elvion Main Store • Product ${product.id}` }).setTimestamp();
+          if (product.imageUrl) embed.setImage(product.imageUrl);
+          const message = await channel.send({ embeds: [embed] });
+          product.postChannelId = channel.id;
+          product.postMessageId = message.id;
+          await product.save();
+          return interaction.reply({ content: `Posted **${product.name}** in ${channel}.`, ephemeral: true });
+        }
+      }
 
       if (subcommand === "setup") {
         const config = await GuildConfig.findOne({ guildId: interaction.guildId }).lean();
