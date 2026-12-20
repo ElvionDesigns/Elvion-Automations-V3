@@ -32,6 +32,12 @@ The bot needs permission to manage channels, send messages, view channels, read 
 - `/ping` — check bot responsiveness.
 - `/elvion setup` — view the setup checklist.
 - `/elvion panel type:<type> channel:<channel>` — publish a branded panel.
+- `/elvion product add` — add a Main Store product, including its Robux price and Roblox Gamepass ID.
+- `/elvion product edit` — edit a product.
+- `/elvion product delete` — remove a product from the active catalogue.
+- `/elvion product post` — publish a product embed to a selected channel.
+
+The Main Store panel's Browse button displays the active product catalogue. Each product listing links to its configured Roblox Gamepass. Automatic purchase verification, order matching and DM delivery are not yet enabled; do not advertise this as automated checkout until the Roblox purchase integration is implemented and tested.
 
 Available panel types: verification, helpline, commissions, marketplace, store, customer, reviews, staff, applications, giveaways and analytics.
 
