@@ -30,6 +30,36 @@ const commands = [
         .setDescription("Where should the panel be posted?")
         .addChannelTypes(ChannelType.GuildText)
         .setRequired(true)))
+    .addSubcommandGroup((group) => group
+      .setName("product")
+      .setDescription("Manage Main Store products.")
+      .addSubcommand((sub) => sub
+        .setName("add")
+        .setDescription("Add a product to the Main Store.")
+        .addStringOption((o) => o.setName("name").setDescription("Product name").setRequired(true))
+        .addIntegerOption((o) => o.setName("price").setDescription("Price in Robux").setMinValue(1).setRequired(true))
+        .addStringOption((o) => o.setName("gamepass_id").setDescription("Roblox Gamepass ID").setRequired(true))
+        .addStringOption((o) => o.setName("description").setDescription("Optional product description").setRequired(false))
+        .addStringOption((o) => o.setName("image_url").setDescription("Optional HTTPS image URL").setRequired(false))
+        .addStringOption((o) => o.setName("category").setDescription("Optional product category").setRequired(false)))
+      .addSubcommand((sub) => sub
+        .setName("edit")
+        .setDescription("Edit an existing Main Store product.")
+        .addStringOption((o) => o.setName("name").setDescription("Existing product name").setRequired(true))
+        .addStringOption((o) => o.setName("new_name").setDescription("New product name").setRequired(false))
+        .addIntegerOption((o) => o.setName("price").setDescription("New price in Robux").setMinValue(1).setRequired(false))
+        .addStringOption((o) => o.setName("gamepass_id").setDescription("New Roblox Gamepass ID").setRequired(false))
+        .addStringOption((o) => o.setName("description").setDescription("New description").setRequired(false))
+        .addStringOption((o) => o.setName("image_url").setDescription("New HTTPS image URL").setRequired(false)))
+      .addSubcommand((sub) => sub
+        .setName("delete")
+        .setDescription("Remove a product from the Main Store.")
+        .addStringOption((o) => o.setName("name").setDescription("Product name").setRequired(true)))
+      .addSubcommand((sub) => sub
+        .setName("post")
+        .setDescription("Post a product to a channel.")
+        .addStringOption((o) => o.setName("name").setDescription("Product name").setRequired(true))
+        .addChannelOption((o) => o.setName("channel").setDescription("Channel to post the product in").addChannelTypes(ChannelType.GuildText).setRequired(true))))
     .addSubcommand((sub) => sub
       .setName("configure")
       .setDescription("Set a channel or role used by Elvion.")
