@@ -16,10 +16,15 @@ async function beginPrivateMenu(interaction) {
     new ButtonBuilder().setCustomId("dmflow:helpline").setLabel("Helpline").setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId("dmflow:commissions").setLabel("Commissions").setStyle(ButtonStyle.Success)
   );
-  await interaction.reply({
-    content: "Welcome to Elvion Support! What can we help you with today? Choose an option below.",
-    components: [row]
-  });
+  try {
+    await interaction.user.send({
+      content: "Welcome to Elvion Support! What can we help you with today? Choose an option below.",
+      components: [row]
+    });
+    return interaction.reply({ content: "I've sent you a private message to get started. Check your Discord DMs!", ephemeral: true });
+  } catch {
+    return interaction.reply({ content: "I couldn't DM you. Please enable Direct Messages from server members in your privacy settings, then try again.", ephemeral: true });
+  }
 }
 
 async function createTicketFromDM(interaction, client, type, commissionType, details) {
