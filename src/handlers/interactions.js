@@ -64,8 +64,8 @@ async function handleInteraction(interaction, client, logger) {
           const description = interaction.options.getString("description") || "";
           const imageUrl = interaction.options.getString("image_url") || "";
           const category = interaction.options.getString("category") || "General";
-          if (!/^\\d{5,20}$/.test(gamepassId)) return interaction.reply({ content: "Please enter a valid numeric Roblox Gamepass ID.", ephemeral: true });
-          if (imageUrl && !/^https:\\/\\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
+          if (!/^\d{5,20}$/.test(gamepassId)) return interaction.reply({ content: "Please enter a valid numeric Roblox Gamepass ID.", ephemeral: true });
+          if (imageUrl && !/^https:\/\/\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
           const product = await Product.create({ guildId: interaction.guildId, name, priceRobux, gamepassId, description, imageUrl, category, sellerId: interaction.user.id });
           return interaction.reply({ content: `Added **${product.name}** to the Main Store catalogue for **R${product.priceRobux}**. Product ID: \`${product.id}\`.`, ephemeral: true });
         }
@@ -79,8 +79,8 @@ async function handleInteraction(interaction, client, logger) {
           const gamepassId = interaction.options.getString("gamepass_id");
           const description = interaction.options.getString("description");
           const imageUrl = interaction.options.getString("image_url");
-          if (gamepassId && !/^\\d{5,20}$/.test(gamepassId)) return interaction.reply({ content: "Please enter a valid numeric Roblox Gamepass ID.", ephemeral: true });
-          if (imageUrl && !/^https:\\/\\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
+          if (gamepassId && !/^\d{5,20}$/.test(gamepassId)) return interaction.reply({ content: "Please enter a valid numeric Roblox Gamepass ID.", ephemeral: true });
+          if (imageUrl && !/^https:\/\/\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
           if (newName !== null) product.name = newName.trim();
           if (price !== null) product.priceRobux = price;
           if (gamepassId !== null) product.gamepassId = gamepassId;
