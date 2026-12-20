@@ -15,7 +15,7 @@ const definitions = {
   },
   commissions: {
     title: "Elvion Commissions",
-    description: "
+    description: `
 🎨 Graphics Design
 R$50–R$300 per design
 
@@ -34,7 +34,7 @@ R$250–R$800 depending on requirements
 ™️ Branding
 R$50–R$800+ depending on requirements.
 
-Our team has completed **{completed} commissions**.",
+Our team has completed **{completed} commissions**.`,
     button: ["Start a Commission", "commissions:start"]
   },
   marketplace: {
