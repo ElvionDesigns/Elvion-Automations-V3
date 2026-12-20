@@ -5,6 +5,7 @@ const {
 } = require("discord.js");
 const GuildConfig = require("../models/GuildConfig");
 const Ticket = require("../models/Ticket");
+const StaffStats = require("../models/StaffStats");
 const { buildPanel, definitions } = require("../panels/definitions");
 const { commissionOptions, openTicket, ticketControls } = require("../services/tickets");
 
@@ -182,6 +183,16 @@ async function handleInteraction(interaction, client, logger) {
       ticket.status = "closed";
       ticket.closedAt = new Date();
       await ticket.save();
+
+      if (ticket.claimedBy) {
+        const stats = await StaffStats.findOneAndUpdate(
+          { guildId: ticket.guildId, staffId: ticket.claimedBy },
+          { $inc: { completedTickets: 1, ratingCount: 1, ratingTotal: rating } },
+          { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+        stats.averageRating = stats.ratingTotal / stats.ratingCount;
+        await stats.save();
+      }
 
       const config = await GuildConfig.findOne({ guildId: ticket.guildId });
       const reviewChannelId = config?.channels?.reviewsChannelId;
