@@ -1,124 +1,214 @@
-const { PermissionFlagsBits, EmbedBuilder, ChannelType } = require("discord.js");
+const {
+  PermissionFlagsBits, EmbedBuilder, ChannelType, ActionRowBuilder,
+  ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, ModalBuilder,
+  TextInputBuilder, TextInputStyle
+} = require("discord.js");
 const GuildConfig = require("../models/GuildConfig");
+const Ticket = require("../models/Ticket");
 const { buildPanel, definitions } = require("../panels/definitions");
+const { commissionOptions, openTicket, ticketControls } = require("../services/tickets");
 
-const roleSettings = new Set([
-  "supportRoleId",
-  "commissionProvidersRoleId",
-  "staffRoleId",
-  "adminRoleId",
-  "verifiedRoleId"
-]);
-
+const roleSettings = new Set(["supportRoleId", "commissionProvidersRoleId", "staffRoleId", "adminRoleId", "verifiedRoleId"]);
 const categorySettings = new Set(["helplineCategoryId", "commissionsCategoryId"]);
+
+async function beginPrivateMenu(interaction) {
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("dmflow:helpline").setLabel("Helpline").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("dmflow:commissions").setLabel("Commissions").setStyle(ButtonStyle.Success)
+  );
+  await interaction.reply({
+    content: "Welcome to Elvion Support! What can we help you with today? Choose an option below.",
+    components: [row]
+  });
+}
+
+async function createTicketFromDM(interaction, client, type, commissionType, details) {
+  const config = await GuildConfig.findOne({ guildId: interaction.guildId || process.env.DISCORD_GUILD_ID });
+  const guildId = interaction.guildId || process.env.DISCORD_GUILD_ID;
+  if (!guildId) throw new Error("The Elvion server has not been configured. Set DISCORD_GUILD_ID in Railway.");
+  const { ticket, channel } = await openTicket({
+    client, user: interaction.user, guildId, type, commissionType, details
+  });
+  await interaction.reply({
+    content: `Your ${type === "helpline" ? "Helpline" : "commission"} ticket is open: ${channel.name}. You can now reply to this DM and our team will respond here.`,
+    components: []
+  });
+  return { ticket, channel, config };
+}
 
 async function handleInteraction(interaction, client, logger) {
   if (interaction.isChatInputCommand()) {
     if (interaction.commandName === "ping") {
-      return interaction.reply({
-        content: `Pong! WebSocket latency: ${Math.round(client.ws.ping)}ms`,
-        ephemeral: true
-      });
+      return interaction.reply({ content: `Pong! WebSocket latency: ${Math.round(client.ws.ping)}ms`, ephemeral: true });
     }
 
     if (interaction.commandName === "elvion") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
         return interaction.reply({ content: "You need Manage Server permission to use this command.", ephemeral: true });
       }
-
       const subcommand = interaction.options.getSubcommand();
+
       if (subcommand === "setup") {
         const config = await GuildConfig.findOne({ guildId: interaction.guildId }).lean();
         const panelCount = config?.panels ? Object.keys(config.panels).length : 0;
-        const embed = new EmbedBuilder()
-          .setColor(0x397fc4)
-          .setTitle("Elvion V3 • Server Setup")
-          .setDescription("Your setup checklist. Configure the required channels and roles before enabling customer workflows.")
+        const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion V3 • Server Setup")
+          .setDescription("Configure the ticket categories, staff roles and public panels before opening customer workflows.")
           .addFields(
             { name: "Published panels", value: String(panelCount), inline: true },
             { name: "Commission completions", value: String(config?.commissionCompleted ?? 0), inline: true },
             { name: "Configured channels", value: String(Object.values(config?.channels || {}).filter(Boolean).length), inline: true },
             { name: "Configured roles", value: String(Object.values(config?.roles || {}).filter(Boolean).length), inline: true },
-            { name: "Next steps", value: "1. Publish panels with `/elvion panel`.\n2. Configure channels and roles with `/elvion configure`.\n3. Add API credentials as Railway environment variables when integrations are ready.", inline: false }
-          )
-          .setFooter({ text: "Elvion Automations • V3" })
-          .setTimestamp();
+            { name: "Ticket setup", value: `Helpline category: ${config?.channels?.helplineCategoryId ? "Configured" : "Missing"}\nCommissions category: ${config?.channels?.commissionsCategoryId ? "Configured" : "Missing"}\nSupport role: ${config?.roles?.supportRoleId ? "Configured" : "Missing"}\nCommission provider role: ${config?.roles?.commissionProvidersRoleId ? "Configured" : "Missing"}` }
+          ).setFooter({ text: "Elvion Automations • V3" }).setTimestamp();
         return interaction.reply({ embeds: [embed], ephemeral: true });
       }
 
       if (subcommand === "configure") {
         const setting = interaction.options.getString("setting", true);
         const roleSetting = roleSettings.has(setting);
-        const selectedRole = interaction.options.getRole("role");
-        const selectedChannel = interaction.options.getChannel("channel");
-        const selected = roleSetting ? selectedRole : selectedChannel;
-
-        if (!selected) {
-          return interaction.reply({
-            content: roleSetting ? "Please select a role for this setting." : "Please select a channel or category for this setting.",
-            ephemeral: true
-          });
-        }
-
-        if (roleSetting && !selected.id) {
-          return interaction.reply({ content: "That role selection is invalid.", ephemeral: true });
-        }
+        const selected = roleSetting ? interaction.options.getRole("role") : interaction.options.getChannel("channel");
+        if (!selected) return interaction.reply({ content: roleSetting ? "Please select a role." : "Please select a channel or category.", ephemeral: true });
         if (!roleSetting && categorySettings.has(setting) && selected.type !== ChannelType.GuildCategory) {
           return interaction.reply({ content: "This setting requires a Discord category.", ephemeral: true });
         }
         if (!roleSetting && !categorySettings.has(setting) && !selected.isTextBased()) {
           return interaction.reply({ content: "This setting requires a text-based channel.", ephemeral: true });
         }
-
         const group = roleSetting ? "roles" : "channels";
-        await GuildConfig.findOneAndUpdate(
-          { guildId: interaction.guildId },
-          {
-            $set: { [`${group}.${setting}`]: selected.id },
-            $setOnInsert: { guildId: interaction.guildId }
-          },
-          { upsert: true, new: true }
-        );
-
-        return interaction.reply({
-          content: `Saved **${setting}** as ${roleSetting ? selected : selected}.`,
-          ephemeral: true
-        });
+        await GuildConfig.findOneAndUpdate({ guildId: interaction.guildId }, {
+          $set: { [`${group}.${setting}`]: selected.id },
+          $setOnInsert: { guildId: interaction.guildId }
+        }, { upsert: true, new: true });
+        return interaction.reply({ content: `Saved **${setting}** as ${selected}.`, ephemeral: true });
       }
 
       if (subcommand === "panel") {
         const type = interaction.options.getString("type", true);
         const channel = interaction.options.getChannel("channel", true);
-        if (!definitions[type] || !channel?.isTextBased()) {
-          return interaction.reply({ content: "That panel type or channel is not supported.", ephemeral: true });
-        }
-
+        if (!definitions[type] || !channel?.isTextBased()) return interaction.reply({ content: "That panel type or channel is not supported.", ephemeral: true });
         await interaction.deferReply({ ephemeral: true });
-        const config = await GuildConfig.findOneAndUpdate(
-          { guildId: interaction.guildId },
-          { $setOnInsert: { guildId: interaction.guildId } },
-          { upsert: true, new: true }
-        );
-
-        const payload = buildPanel(type, config.commissionCompleted || 0);
-        const message = await channel.send(payload);
-        config.panels.set(type, {
-          channelId: channel.id,
-          messageId: message.id,
-          publishedAt: new Date()
-        });
+        const config = await GuildConfig.findOneAndUpdate({ guildId: interaction.guildId }, {
+          $setOnInsert: { guildId: interaction.guildId }
+        }, { upsert: true, new: true });
+        const message = await channel.send(buildPanel(type, config.commissionCompleted || 0));
+        config.panels.set(type, { channelId: channel.id, messageId: message.id, publishedAt: new Date() });
         await config.save();
-
         return interaction.editReply(`Published the **${type}** panel in ${channel}.`);
       }
     }
   }
 
   if (interaction.isButton()) {
+    if (interaction.customId === "helpline:start" || interaction.customId === "commissions:start") {
+      return beginPrivateMenu(interaction);
+    }
+
+    if (interaction.customId === "dmflow:helpline") {
+      await interaction.deferUpdate();
+      try { await createTicketFromDM(interaction, client, "helpline"); }
+      catch (error) { await interaction.followUp({ content: error.message, ephemeral: true }); }
+      return;
+    }
+
+    if (interaction.customId === "dmflow:commissions") {
+      const menu = new StringSelectMenuBuilder().setCustomId("dmflow:commission_type")
+        .setPlaceholder("Choose your commission type").setMinValues(1).setMaxValues(1)
+        .addOptions(commissionOptions);
+      return interaction.reply({ content: "What would you like to commission?", components: [new ActionRowBuilder().addComponents(menu)] });
+    }
+
+    if (interaction.customId.startsWith("ticket:claim:")) {
+      const ticketId = interaction.customId.split(":")[2];
+      const ticket = await Ticket.findById(ticketId);
+      if (!ticket || ticket.status === "closed" || ticket.status === "awaiting_rating") {
+        return interaction.reply({ content: "This ticket is no longer available to claim.", ephemeral: true });
+      }
+      const config = await GuildConfig.findOne({ guildId: ticket.guildId });
+      const member = interaction.member;
+      const roleId = ticket.type === "helpline" ? config?.roles?.supportRoleId : config?.roles?.commissionProvidersRoleId;
+      const authorised = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ||
+        (roleId && member?.roles?.cache?.has(roleId));
+      if (!authorised) return interaction.reply({ content: "You do not have permission to claim this ticket.", ephemeral: true });
+      if (ticket.claimedBy) return interaction.reply({ content: `This ticket has already been claimed by <@!${ticket.claimedBy}>.`, ephemeral: true });
+      ticket.claimedBy = interaction.user.id;
+      ticket.status = "claimed";
+      await ticket.save();
+      await interaction.message.edit({ components: [ticketControls(ticket.id, true)] });
+      await interaction.reply({ content: `You claimed this ticket. The customer will be notified.`, ephemeral: true });
+      const customer = await client.users.fetch(ticket.userId).catch(() => null);
+      if (customer) await customer.send(`Your Elvion ticket has been claimed by ${interaction.user.tag}. They will reply here shortly.`).catch(() => {});
+      return;
+    }
+
+    if (interaction.customId.startsWith("ticket:close:")) {
+      const ticketId = interaction.customId.split(":")[2];
+      const ticket = await Ticket.findById(ticketId);
+      if (!ticket || ticket.status === "closed" || ticket.status === "awaiting_rating") {
+        return interaction.reply({ content: "This ticket is already closing or closed.", ephemeral: true });
+      }
+      const config = await GuildConfig.findOne({ guildId: ticket.guildId });
+      const roleId = ticket.type === "helpline" ? config?.roles?.supportRoleId : config?.roles?.commissionProvidersRoleId;
+      const authorised = interaction.user.id === ticket.userId ||
+        interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ||
+        (roleId && interaction.member?.roles?.cache?.has(roleId));
+      if (!authorised) return interaction.reply({ content: "Only the customer or authorised staff can close this ticket.", ephemeral: true });
+      ticket.status = "awaiting_rating";
+      await ticket.save();
+      const stars = new ActionRowBuilder().addComponents(
+        ...[1,2,3,4,5].map((n) => new ButtonBuilder().setCustomId(`ticket:rate:${ticket.id}:${n}`).setLabel("★".repeat(n)).setStyle(n < 3 ? ButtonStyle.Secondary : ButtonStyle.Primary))
+      );
+      const customer = await client.users.fetch(ticket.userId).catch(() => null);
+      if (customer) await customer.send({
+        content: `Your Elvion ${ticket.type === "helpline" ? "Helpline" : "commission"} ticket is ready to close. Please rate your experience from 1 to 5 stars. Your rating helps us improve.`,
+        components: [stars]
+      }).catch(() => {});
+      await interaction.reply({ content: "The customer has been asked to rate this ticket. It will close automatically once they submit a rating.", ephemeral: true });
+      await interaction.message.edit({ components: [] }).catch(() => {});
+      return;
+    }
+
+    if (interaction.customId.startsWith("ticket:rate:")) {
+      const [, , ticketId, rawRating] = interaction.customId.split(":");
+      const rating = Number(rawRating);
+      const ticket = await Ticket.findById(ticketId);
+      if (!ticket || ticket.userId !== interaction.user.id || ticket.status !== "awaiting_rating") {
+        return interaction.reply({ content: "This rating request is no longer active.", ephemeral: true });
+      }
+      ticket.rating = rating;
+      ticket.status = "closed";
+      ticket.closedAt = new Date();
+      await ticket.save();
+
+      const config = await GuildConfig.findOne({ guildId: ticket.guildId });
+      const reviewChannelId = config?.channels?.reviewsChannelId;
+      if (reviewChannelId) {
+        const reviewChannel = await client.channels.fetch(reviewChannelId).catch(() => null);
+        if (reviewChannel) {
+          const review = new EmbedBuilder().setColor(0x397fc4).setTitle("New Customer Rating")
+            .addFields(
+              { name: "Customer", value: `<@!${ticket.userId}>`, inline: true },
+              { name: "Ticket type", value: ticket.type === "helpline" ? "Helpline" : ticket.commissionType || "Commission", inline: true },
+              { name: "Rating", value: `${"⭐".repeat(rating)} (${rating}/5)`, inline: true },
+              { name: "Provider", value: ticket.claimedBy ? `<@!${ticket.claimedBy}>` : "Unclaimed / Team", inline: true }
+            ).setFooter({ text: `Ticket ${ticket.id}` }).setTimestamp();
+          await reviewChannel.send({ embeds: [review] });
+        }
+      }
+
+      if (ticket.type === "commission") {
+        await GuildConfig.updateOne({ guildId: ticket.guildId }, { $inc: { commissionCompleted: 1 } });
+      }
+      await interaction.update({ content: `Thank you for rating Elvion ${rating}/5. Your ticket is now closed.`, components: [] });
+      const channel = await client.channels.fetch(ticket.channelId).catch(() => null);
+      if (channel) {
+        await channel.send(`Ticket closed after customer rating: ${rating}/5. This channel will now be deleted.`);
+        await channel.delete("Ticket completed and customer rating received").catch((error) => logger.warn({ err: error }, "Could not delete completed ticket channel"));
+      }
+      return;
+    }
+
     const notices = {
       "verification:start": "Dock verification will be enabled once the Dock API credentials and verified callback flow are configured.",
-      "helpline:start": "The DM Helpline workflow is scheduled for the next development stage.",
-      "commissions:start": "The commission order flow is scheduled for the next development stage.",
       "marketplace:browse": "Marketplace checkout is not enabled yet.",
       "store:browse": "The product catalogue and Roblox purchase verification are not enabled yet.",
       "customer:open": "Your customer dashboard is being built.",
@@ -128,10 +218,38 @@ async function handleInteraction(interaction, client, logger) {
       "giveaways:view": "Giveaway management is not enabled yet.",
       "analytics:open": "Analytics will be available to authorised staff once order data is connected."
     };
+    if (notices[interaction.customId]) return interaction.reply({ content: notices[interaction.customId], ephemeral: true });
+  }
 
-    const message = notices[interaction.customId];
-    if (message) {
-      return interaction.reply({ content: message, ephemeral: true });
+  if (interaction.isStringSelectMenu() && interaction.customId === "dmflow:commission_type") {
+    const commissionType = interaction.values[0];
+    const modal = new ModalBuilder().setCustomId(`dmflow:commission_details:${Buffer.from(commissionType).toString("base64url")}`)
+      .setTitle("Commission Request Details");
+    const details = new TextInputBuilder().setCustomId("details").setLabel("Describe what you need")
+      .setStyle(TextInputStyle.Paragraph).setPlaceholder("Include references, requirements, deadlines and any useful details.")
+      .setRequired(true).setMaxLength(1500);
+    modal.addComponents(new ActionRowBuilder().addComponents(details));
+    return interaction.showModal(modal);
+  }
+
+  if (interaction.isModalSubmit() && interaction.customId.startsWith("dmflow:commission_details:")) {
+    const encoded = interaction.customId.split(":")[2];
+    const commissionType = Buffer.from(encoded, "base64url").toString("utf8");
+    if (!commissionOptions.some((option) => option.value === commissionType)) {
+      return interaction.reply({ content: "That commission type is not valid. Please start again from the Commissions panel.", ephemeral: true });
+    }
+    await interaction.deferReply({ ephemeral: true });
+    try {
+      const { channel } = await openTicket({
+        client, user: interaction.user,
+        guildId: process.env.DISCORD_GUILD_ID,
+        type: "commission",
+        commissionType,
+        details: interaction.fields.getTextInputValue("details")
+      });
+      return interaction.editReply(`Your commission request has been submitted. Your private order channel is ${channel.name}. Reply to this DM to contact the team.`);
+    } catch (error) {
+      return interaction.editReply(`I couldn't open your commission ticket: ${error.message}`);
     }
   }
 }
