@@ -16,6 +16,18 @@ A Discord-first automation platform for Elvion Designs.
 5. Run `npm run deploy:commands` to register slash commands.
 6. Run `npm start`.
 
+## Ticket setup and workflows
+
+1. Create two Discord categories: one for Helpline and one for Commissions.
+2. Configure them with `/elvion configure` using Helpline Category and Commissions Category.
+3. Configure Support Team Role and Commission Providers Role.
+4. Configure Reviews Channel if you want customer ratings posted publicly.
+5. Publish the Helpline and Commissions panels with `/elvion panel`.
+6. Customers press a panel button, receive a DM menu, and select Helpline or a commission type. Commission requests collect details in a modal.
+7. Tickets are created in the configured category. Staff claim or close them; closing requests a 1–5 star customer rating. After rating, the ticket channel is deleted.
+
+The bot needs permission to manage channels, send messages, view channels, read message history, and use application commands. Enable the Message Content privileged intent in the Discord Developer Portal so DM text can be relayed. Customers must allow DMs from the bot/server.
+
 ## First available commands
 - `/ping` — check bot responsiveness.
 - `/elvion setup` — view the setup checklist.
