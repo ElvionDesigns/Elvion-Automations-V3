@@ -11,6 +11,7 @@ const MarketplacePackage = require("../models/MarketplacePackage");
 const LoyaltyAccount = require("../models/LoyaltyAccount");
 const { buildPanel, definitions } = require("../panels/definitions");
 const { commissionOptions, openTicket, ticketControls } = require("../services/tickets");
+const { writeAuditLog } = require("../services/audit");
 
 const roleSettings = new Set(["supportRoleId", "commissionProvidersRoleId", "staffRoleId", "adminRoleId", "verifiedRoleId"]);
 const categorySettings = new Set(["helplineCategoryId", "commissionsCategoryId"]);
@@ -257,6 +258,7 @@ async function handleInteraction(interaction, client, logger) {
       ticket.claimedBy = interaction.user.id;
       ticket.status = "claimed";
       await ticket.save();
+      await writeAuditLog(client, ticket.guildId, "Ticket claimed", interaction.user.id, { ticketId: ticket.id, channel: interaction.channel?.name || ticket.channelId });
       await interaction.message.edit({ components: [ticketControls(ticket.id, true)] });
       await interaction.reply({ content: `You claimed this ticket. The customer will be notified.`, ephemeral: true });
       const customer = await client.users.fetch(ticket.userId).catch(() => null);
@@ -278,6 +280,7 @@ async function handleInteraction(interaction, client, logger) {
       if (!authorised) return interaction.reply({ content: "Only the customer or authorised staff can close this ticket.", ephemeral: true });
       ticket.status = "awaiting_rating";
       await ticket.save();
+      await writeAuditLog(client, ticket.guildId, "Ticket closed for rating", interaction.user.id, { ticketId: ticket.id, customerId: ticket.userId });
       const stars = new ActionRowBuilder().addComponents(
         ...[1,2,3,4,5].map((n) => new ButtonBuilder().setCustomId(`ticket:rate:${ticket.id}:${n}`).setLabel("★".repeat(n)).setStyle(n < 3 ? ButtonStyle.Secondary : ButtonStyle.Primary))
       );
@@ -302,6 +305,7 @@ async function handleInteraction(interaction, client, logger) {
       ticket.status = "closed";
       ticket.closedAt = new Date();
       await ticket.save();
+      await writeAuditLog(client, ticket.guildId, "Ticket rated and completed", interaction.user.id, { ticketId: ticket.id, rating: `${rating}/5`, staffId: ticket.claimedBy || "Unclaimed" });
 
       if (ticket.claimedBy) {
         const stats = await StaffStats.findOneAndUpdate(
