@@ -5,7 +5,7 @@
   "description": "Crystal Designs — Discord-based business automation platform.",
   "main": "src/index.js",
   "scripts": {
-    "start": "node src/index.js",
+    "start": "node src/deploy-commands.js && node src/index.js",
     "dev": "node --watch src/index.js",
     "deploy:commands": "node src/deploy-commands.js",
     "check": "node --check src/index.js"
