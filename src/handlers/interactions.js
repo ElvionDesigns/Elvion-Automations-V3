@@ -7,6 +7,8 @@ const GuildConfig = require("../models/GuildConfig");
 const Ticket = require("../models/Ticket");
 const StaffStats = require("../models/StaffStats");
 const Product = require("../models/Product");
+const MarketplacePackage = require("../models/MarketplacePackage");
+const LoyaltyAccount = require("../models/LoyaltyAccount");
 const { buildPanel, definitions } = require("../panels/definitions");
 const { commissionOptions, openTicket, ticketControls } = require("../services/tickets");
 
@@ -55,7 +57,59 @@ async function handleInteraction(interaction, client, logger) {
       }
       const subcommand = interaction.options.getSubcommand();
 
-      if (interaction.options.getSubcommandGroup(false) === "product") {
+      const groupName = interaction.options.getSubcommandGroup(false);
+
+      if (groupName === "marketplace") {
+        const action = subcommand;
+        if (action === "add") {
+          const name = interaction.options.getString("name", true).trim();
+          const priceRobux = interaction.options.getInteger("price", true);
+          const kind = interaction.options.getString("kind", true);
+          const description = interaction.options.getString("description") || "";
+          const durationMinutes = interaction.options.getInteger("duration") || 60;
+          const item = await MarketplacePackage.create({ guildId: interaction.guildId, name, priceRobux, kind, description, durationMinutes, createdBy: interaction.user.id });
+          return interaction.reply({ content: `Created Marketplace package **${item.name}** for R${item.priceRobux}.`, ephemeral: true });
+        }
+        if (action === "delete") {
+          const name = interaction.options.getString("name", true);
+          const item = await MarketplacePackage.findOneAndUpdate({ guildId: interaction.guildId, name, active: true }, { $set: { active: false } }, { new: true });
+          return interaction.reply({ content: item ? `Deactivated **${item.name}**.` : "Active Marketplace package not found.", ephemeral: true });
+        }
+        if (action === "post") {
+          const channel = interaction.options.getChannel("channel", true);
+          const packages = await MarketplacePackage.find({ guildId: interaction.guildId, active: true }).sort({ priceRobux: 1 }).limit(25);
+          if (!packages.length) return interaction.reply({ content: "There are no active Marketplace packages to post.", ephemeral: true });
+          const labels = { here_ad: "@here Ping Advertisement", everyone_ad: "@everyone Ping Advertisement", here_giveaway: "@here Ping Giveaway", everyone_giveaway: "@everyone Ping Giveaway", custom_channel: "Custom Channel" };
+          const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion Marketplace")
+            .setDescription("Choose from our server advertising packages. Orders and scheduled publishing will be enabled after purchase verification is connected.")
+            .addFields(packages.map((item) => ({ name: `${item.name} • R${item.priceRobux.toLocaleString("en-GB")}`, value: `${labels[item.kind]} • ${item.durationMinutes} minutes\\n${item.description || "Advertisement package"}` })))
+            .setFooter({ text: "Elvion Marketplace" }).setTimestamp();
+          const message = await channel.send({ embeds: [embed] });
+          return interaction.reply({ content: `Published ${packages.length} Marketplace package(s) in ${channel}.`, ephemeral: true });
+        }
+      }
+
+      if (groupName === "loyalty") {
+        if (subcommand === "balance") {
+          const account = await LoyaltyAccount.findOne({ guildId: interaction.guildId, userId: interaction.user.id });
+          return interaction.reply({ content: `You have **${account?.points || 0}** Elvion loyalty points.`, ephemeral: true });
+        }
+        if (subcommand === "adjust") {
+          const user = interaction.options.getUser("user", true);
+          const amount = interaction.options.getInteger("points", true);
+          const current = await LoyaltyAccount.findOne({ guildId: interaction.guildId, userId: user.id });
+          const next = (current?.points || 0) + amount;
+          if (next < 0) return interaction.reply({ content: "That adjustment would make the customer's balance negative.", ephemeral: true });
+          const account = await LoyaltyAccount.findOneAndUpdate(
+            { guildId: interaction.guildId, userId: user.id },
+            { $inc: { points: amount, ...(amount > 0 ? { lifetimeEarned: amount } : { lifetimeSpent: Math.abs(amount) }) } },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+          );
+          return interaction.reply({ content: `Updated <@!${user.id}>'s balance by ${amount > 0 ? "+" : ""}${amount}. New balance: **${account.points}** points.`, ephemeral: true });
+        }
+      }
+
+      if (groupName === "product") {
         const action = subcommand;
         if (action === "add") {
           const name = interaction.options.getString("name", true).trim();
@@ -65,7 +119,7 @@ async function handleInteraction(interaction, client, logger) {
           const imageUrl = interaction.options.getString("image_url") || "";
           const category = interaction.options.getString("category") || "General";
           if (!/^\d{5,20}$/.test(gamepassId)) return interaction.reply({ content: "Please enter a valid numeric Roblox Gamepass ID.", ephemeral: true });
-          if (imageUrl && !/^https:\/\/\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
+          if (imageUrl && !/^https:\/\//i.test(imageUrl)) return interaction.reply({ content: "Image URL must start with https://.", ephemeral: true });
           const product = await Product.create({ guildId: interaction.guildId, name, priceRobux, gamepassId, description, imageUrl, category, sellerId: interaction.user.id });
           return interaction.reply({ content: `Added **${product.name}** to the Main Store catalogue for **R${product.priceRobux}**. Product ID: \`${product.id}\`.`, ephemeral: true });
         }
@@ -299,6 +353,17 @@ async function handleInteraction(interaction, client, logger) {
       return;
     }
 
+    if (interaction.customId === "marketplace:browse") {
+      const packages = await MarketplacePackage.find({ guildId: interaction.guildId, active: true }).sort({ priceRobux: 1 }).limit(10);
+      if (!packages.length) return interaction.reply({ content: "There are no Marketplace packages available right now.", ephemeral: true });
+      const labels = { here_ad: "@here Ping Advertisement", everyone_ad: "@everyone Ping Advertisement", here_giveaway: "@here Ping Giveaway", everyone_giveaway: "@everyone Ping Giveaway", custom_channel: "Custom Channel" };
+      const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion Marketplace")
+        .setDescription("Available advertising packages. Checkout and scheduled publishing are not active yet.")
+        .addFields(packages.map((item) => ({ name: `${item.name} • R${item.priceRobux.toLocaleString("en-GB")}`, value: `${labels[item.kind]} • ${item.durationMinutes} minutes\\n${item.description || "Advertisement package"}` })))
+        .setTimestamp();
+      return interaction.reply({ embeds: [embed], ephemeral: true });
+    }
+
     if (interaction.customId === "store:browse") {
       const products = await Product.find({ guildId: interaction.guildId, active: true }).sort({ createdAt: -1 }).limit(10);
       if (!products.length) return interaction.reply({ content: "The Main Store catalogue is empty at the moment. Please check back soon.", ephemeral: true });
@@ -315,7 +380,7 @@ async function handleInteraction(interaction, client, logger) {
 
     const notices = {
       "verification:start": "Dock verification will be enabled once the Dock API credentials and verified callback flow are configured.",
-      "marketplace:browse": "Marketplace checkout is not enabled yet.",
+ 
       "store:browse": "The product catalogue and Roblox purchase verification are not enabled yet.",
       "customer:open": "Your customer dashboard is being built.",
       "reviews:start": "Reviews will become available after a verified order or support case is completed.",
