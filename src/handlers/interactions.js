@@ -52,12 +52,12 @@ async function handleInteraction(interaction, client, logger) {
     }
 
     if (interaction.commandName === "elvion") {
-      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+      const subcommand = interaction.options.getSubcommand();
+      const groupName = interaction.options.getSubcommandGroup(false);
+      if (!(groupName === "loyalty" && subcommand === "balance") &&
+          !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
         return interaction.reply({ content: "You need Manage Server permission to use this command.", ephemeral: true });
       }
-      const subcommand = interaction.options.getSubcommand();
-
-      const groupName = interaction.options.getSubcommandGroup(false);
 
       if (groupName === "marketplace") {
         const action = subcommand;
