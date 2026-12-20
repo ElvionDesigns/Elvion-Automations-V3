@@ -9,6 +9,8 @@ const StaffStats = require("../models/StaffStats");
 const Product = require("../models/Product");
 const MarketplacePackage = require("../models/MarketplacePackage");
 const LoyaltyAccount = require("../models/LoyaltyAccount");
+const Verification = require("../models/Verification");
+const { createDockSession, getDockSession } = require("../services/dock");
 const { buildPanel, definitions } = require("../panels/definitions");
 const { commissionOptions, openTicket, ticketControls } = require("../services/tickets");
 const { writeAuditLog } = require("../services/audit");
@@ -225,6 +227,54 @@ async function handleInteraction(interaction, client, logger) {
   }
 
   if (interaction.isButton()) {
+    if (interaction.customId === "verification:start") {
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        if (!interaction.guildId) return interaction.editReply("Start verification inside the Elvion server.");
+        const config = await GuildConfig.findOne({ guildId: interaction.guildId });
+        if (!config?.roles?.verifiedRoleId) return interaction.editReply("An administrator must configure the Verified Member Role first.");
+        const existing = await Verification.findOne({ guildId: interaction.guildId, discordId: interaction.user.id, status: "pending", expiresAt: { $gt: new Date() } });
+        let record = existing;
+        if (!record) {
+          const session = await createDockSession({ pid: process.env.DOCK_PID, clientId: interaction.user.id, guildId: interaction.guildId });
+          record = await Verification.create({ guildId: interaction.guildId, discordId: interaction.user.id, sessionId: session.sid, verificationUrl: session.verificationUrl, expiresAt: new Date(Date.now() + 900000) });
+        }
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setLabel("Open Dock Verification").setStyle(ButtonStyle.Link).setURL(record.verificationUrl),
+          new ButtonBuilder().setCustomId("verification:check:" + record.id).setLabel("I've verified").setStyle(ButtonStyle.Success)
+        );
+        return interaction.editReply({ content: "Complete verification on Dock, then return and press **I've verified**.", components: [row] });
+      } catch (error) {
+        logger.error({ err: error }, "Dock verification session creation failed");
+        return interaction.editReply("Couldn't start Dock verification: " + error.message);
+      }
+    }
+    if (interaction.customId.startsWith("verification:check:")) {
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const record = await Verification.findById(interaction.customId.split(":")[2]);
+        if (!record || record.discordId !== interaction.user.id || record.guildId !== interaction.guildId) return interaction.editReply("That verification session doesn't belong to you.");
+        if (record.status === "verified") return interaction.editReply("You're already verified!");
+        if (record.expiresAt <= new Date()) { record.status = "expired"; await record.save(); return interaction.editReply("Your Dock link expired. Start verification again."); }
+        const result = await getDockSession(record.sessionId);
+        const state = String(result.status || result.state || result.verificationStatus || "").toLowerCase();
+        const done = ["verified", "complete", "completed", "success", "successful"].includes(state) || result.verified === true || result.isVerified === true;
+        if (!done) return interaction.editReply("Dock hasn't confirmed completion yet. Finish the Dock page and try again.");
+        const member = await interaction.guild.members.fetch(interaction.user.id);
+        const cfg = await GuildConfig.findOne({ guildId: interaction.guildId });
+        if (!cfg?.roles?.verifiedRoleId) return interaction.editReply("The Verified Member Role isn't configured.");
+        await member.roles.add(cfg.roles.verifiedRoleId, "Dock API verification completed");
+        record.status = "verified";
+        record.robloxId = result.robloxId || result.robloxUserId || result.user?.id || null;
+        record.verifiedAt = new Date();
+        await record.save();
+        await writeAuditLog(client, interaction.guildId, "Member verified with Dock", interaction.user.id, { "Roblox ID": record.robloxId || "Not returned by Dock" });
+        return interaction.editReply("Verification successful! Your Verified Member role has been added.");
+      } catch (error) {
+        logger.error({ err: error }, "Dock verification status check failed");
+        return interaction.editReply("Couldn't check Dock verification: " + error.message);
+      }
+    }
     if (interaction.customId === "helpline:start" || interaction.customId === "commissions:start") {
       return beginPrivateMenu(interaction);
     }
