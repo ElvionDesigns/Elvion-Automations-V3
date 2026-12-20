@@ -8,13 +8,23 @@ A Discord-first automation platform for Elvion Designs.
 - MongoDB with Mongoose
 - Railway deployment
 
-## Initial setup
+## Setup
 1. Install Node.js 20 or newer.
 2. Run `npm install`.
 3. Copy `.env.example` to `.env` and fill in the Discord application and MongoDB settings.
-4. Invite the bot with the required bot and application-command scopes.
-5. Run `npm run deploy:commands` to register guild commands during development.
+4. Invite the bot with the `bot` and `applications.commands` scopes. Grant only the permissions required by enabled modules.
+5. Run `npm run deploy:commands` to register slash commands.
 6. Run `npm start`.
+
+## First available commands
+- `/ping` — check bot responsiveness.
+- `/elvion setup` — view the setup checklist.
+- `/elvion panel type:<type> channel:<channel>` — publish a branded panel.
+
+Available panel types: verification, helpline, commissions, marketplace, store, customer, reviews, staff, applications, giveaways and analytics.
+
+## Configuration
+Panels published through `/elvion panel` are recorded in MongoDB, including their channel and message IDs. The commissions panel displays the configured completed-commission count.
 
 ## Planned modules
 - Dock-backed Roblox verification
@@ -31,4 +41,4 @@ A Discord-first automation platform for Elvion Designs.
 Never commit `.env`, bot tokens, API keys, MongoDB credentials, or other secrets. Configure secrets as Railway environment variables.
 
 ## Development status
-The repository is being built in stages. External integrations will only be enabled once their API contracts and credentials are configured.
+Panel publishing, MongoDB panel configuration and initial slash-command handling are implemented. Customer workflows and external integrations are still under development.
