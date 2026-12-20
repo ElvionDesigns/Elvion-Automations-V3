@@ -1,6 +1,16 @@
-const { PermissionFlagsBits, EmbedBuilder } = require("discord.js");
+const { PermissionFlagsBits, EmbedBuilder, ChannelType } = require("discord.js");
 const GuildConfig = require("../models/GuildConfig");
 const { buildPanel, definitions } = require("../panels/definitions");
+
+const roleSettings = new Set([
+  "supportRoleId",
+  "commissionProvidersRoleId",
+  "staffRoleId",
+  "adminRoleId",
+  "verifiedRoleId"
+]);
+
+const categorySettings = new Set(["helplineCategoryId", "commissionsCategoryId"]);
 
 async function handleInteraction(interaction, client, logger) {
   if (interaction.isChatInputCommand()) {
@@ -27,11 +37,53 @@ async function handleInteraction(interaction, client, logger) {
           .addFields(
             { name: "Published panels", value: String(panelCount), inline: true },
             { name: "Commission completions", value: String(config?.commissionCompleted ?? 0), inline: true },
-            { name: "Next steps", value: "1. Publish panels with `/elvion panel`.\n2. Configure category and role IDs in the server configuration.\n3. Connect Dock and Roblox purchase verification credentials through Railway variables when their integrations are implemented.", inline: false }
+            { name: "Configured channels", value: String(Object.values(config?.channels || {}).filter(Boolean).length), inline: true },
+            { name: "Configured roles", value: String(Object.values(config?.roles || {}).filter(Boolean).length), inline: true },
+            { name: "Next steps", value: "1. Publish panels with `/elvion panel`.\n2. Configure channels and roles with `/elvion configure`.\n3. Add API credentials as Railway environment variables when integrations are ready.", inline: false }
           )
           .setFooter({ text: "Elvion Automations • V3" })
           .setTimestamp();
         return interaction.reply({ embeds: [embed], ephemeral: true });
+      }
+
+      if (subcommand === "configure") {
+        const setting = interaction.options.getString("setting", true);
+        const roleSetting = roleSettings.has(setting);
+        const selectedRole = interaction.options.getRole("role");
+        const selectedChannel = interaction.options.getChannel("channel");
+        const selected = roleSetting ? selectedRole : selectedChannel;
+
+        if (!selected) {
+          return interaction.reply({
+            content: roleSetting ? "Please select a role for this setting." : "Please select a channel or category for this setting.",
+            ephemeral: true
+          });
+        }
+
+        if (roleSetting && !selected.id) {
+          return interaction.reply({ content: "That role selection is invalid.", ephemeral: true });
+        }
+        if (!roleSetting && categorySettings.has(setting) && selected.type !== ChannelType.GuildCategory) {
+          return interaction.reply({ content: "This setting requires a Discord category.", ephemeral: true });
+        }
+        if (!roleSetting && !categorySettings.has(setting) && !selected.isTextBased()) {
+          return interaction.reply({ content: "This setting requires a text-based channel.", ephemeral: true });
+        }
+
+        const group = roleSetting ? "roles" : "channels";
+        await GuildConfig.findOneAndUpdate(
+          { guildId: interaction.guildId },
+          {
+            $set: { [`${group}.${setting}`]: selected.id },
+            $setOnInsert: { guildId: interaction.guildId }
+          },
+          { upsert: true, new: true }
+        );
+
+        return interaction.reply({
+          content: `Saved **${setting}** as ${roleSetting ? selected : selected}.`,
+          ephemeral: true
+        });
       }
 
       if (subcommand === "panel") {
@@ -50,7 +102,7 @@ async function handleInteraction(interaction, client, logger) {
 
         const payload = buildPanel(type, config.commissionCompleted || 0);
         const message = await channel.send(payload);
-        config.set(`panels.${type}`, {
+        config.panels.set(type, {
           channelId: channel.id,
           messageId: message.id,
           publishedAt: new Date()
@@ -63,9 +115,6 @@ async function handleInteraction(interaction, client, logger) {
   }
 
   if (interaction.isButton()) {
-    const [area, action] = interaction.customId.split(":");
-    if (!area || !action) return;
-
     const notices = {
       "verification:start": "Dock verification will be enabled once the Dock API credentials and verified callback flow are configured.",
       "helpline:start": "The DM Helpline workflow is scheduled for the next development stage.",
