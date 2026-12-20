@@ -4,12 +4,12 @@ const { Client, GatewayIntentBits, Partials, Events } = require("discord.js");
 const mongoose = require("mongoose");
 const pino = require("pino");
 const { loadConfig } = require("./config/env");
+const { handleInteraction } = require("./handlers/interactions");
 
 const logger = pino({ level: process.env.LOG_LEVEL || "info" });
 
 async function main() {
   const config = loadConfig();
-
   const client = new Client({
     intents: [
       GatewayIntentBits.Guilds,
@@ -26,28 +26,29 @@ async function main() {
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
-    if (!interaction.isChatInputCommand()) return;
-
-    if (interaction.commandName === "ping") {
-      await interaction.reply({
-        content: `Pong! API latency: ${Math.round(client.ws.ping)}ms`,
-        ephemeral: true
-      });
+    try {
+      await handleInteraction(interaction, client, logger);
+    } catch (error) {
+      logger.error({ err: error, interactionId: interaction.id }, "Interaction handler failed");
+      const response = { content: "Something went wrong while processing that interaction. Please try again or contact an administrator.", ephemeral: true };
+      if (interaction.deferred || interaction.replied) {
+        await interaction.followUp(response).catch(() => {});
+      } else if (interaction.isRepliable()) {
+        await interaction.reply(response).catch(() => {});
+      }
     }
   });
 
   await mongoose.connect(config.mongoUri);
   logger.info("Connected to MongoDB");
-
   await client.login(config.discordToken);
 
   const shutdown = async (signal) => {
     logger.info({ signal }, "Shutting down");
-    await client.destroy();
+    client.destroy();
     await mongoose.disconnect();
     process.exit(0);
   };
-
   process.once("SIGINT", () => shutdown("SIGINT"));
   process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
