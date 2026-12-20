@@ -4,6 +4,7 @@ const {
 } = require("discord.js");
 const Ticket = require("../models/Ticket");
 const GuildConfig = require("../models/GuildConfig");
+const { writeAuditLog } = require("./audit");
 
 const BLUE = 0x397fc4;
 const commissionOptions = [
@@ -90,6 +91,7 @@ async function openTicket({ client, user, guildId, type, commissionType, details
 
   const rolePing = staffRoleId ? `<@&${staffRoleId}>\n` : "";
   await channel.send({ content: rolePing, embeds: [embed], components: [ticketControls(ticket.id)] });
+  await writeAuditLog(client, guildId, "Ticket opened", user.id, { type, commission: commissionType || "Helpline", ticketId: ticket.id, channel: channel.name });
   await user.send({
     embeds: [new EmbedBuilder().setColor(BLUE)
       .setTitle(type === "helpline" ? "Your Helpline is open" : "Your commission request is open")
