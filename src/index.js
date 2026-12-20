@@ -23,7 +23,7 @@ async function main() {
   });
 
   client.once(Events.ClientReady, (readyClient) => {
-    logger.info({ tag: readyClient.user.tag }, "Elvion Automations V3 is online");
+    logger.info({ tag: readyClient.user.tag }, "Crystal Designs is online");
   });
 
   client.on(Events.MessageCreate, async (message) => {
@@ -64,6 +64,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  logger.fatal({ err: error }, "Failed to start Elvion Automations V3");
+  logger.fatal({ err: error }, "Failed to start Crystal Designs");
   process.exit(1);
 });
