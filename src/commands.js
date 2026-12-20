@@ -60,6 +60,38 @@ const commands = [
         .setDescription("Post a product to a channel.")
         .addStringOption((o) => o.setName("name").setDescription("Product name").setRequired(true))
         .addChannelOption((o) => o.setName("channel").setDescription("Channel to post the product in").addChannelTypes(ChannelType.GuildText).setRequired(true))))
+    .addSubcommandGroup((group) => group
+      .setName("marketplace")
+      .setDescription("Manage Marketplace advertisement packages.")
+      .addSubcommand((sub) => sub
+        .setName("add")
+        .setDescription("Create an advertisement package.")
+        .addStringOption((o) => o.setName("name").setDescription("Package name").setRequired(true))
+        .addIntegerOption((o) => o.setName("price").setDescription("Price in Robux").setMinValue(1).setRequired(true))
+        .addStringOption((o) => o.setName("kind").setDescription("Advertisement type").setRequired(true).addChoices(
+          {name:"@here Ping Advertisement",value:"here_ad"},
+          {name:"@everyone Ping Advertisement",value:"everyone_ad"},
+          {name:"@here Ping Giveaway",value:"here_giveaway"},
+          {name:"@everyone Ping Giveaway",value:"everyone_giveaway"},
+          {name:"Custom Channel",value:"custom_channel"}))
+        .addStringOption((o) => o.setName("description").setDescription("Package description").setRequired(false))
+        .addIntegerOption((o) => o.setName("duration").setDescription("Duration in minutes").setMinValue(1).setRequired(false)))
+      .addSubcommand((sub) => sub
+        .setName("delete")
+        .setDescription("Deactivate a Marketplace package.")
+        .addStringOption((o) => o.setName("name").setDescription("Package name").setRequired(true)))
+      .addSubcommand((sub) => sub
+        .setName("post")
+        .setDescription("Publish Marketplace packages to a channel.")
+        .addChannelOption((o) => o.setName("channel").setDescription("Destination channel").addChannelTypes(ChannelType.GuildText).setRequired(true))))
+    .addSubcommandGroup((group) => group
+      .setName("loyalty")
+      .setDescription("Manage customer loyalty points.")
+      .addSubcommand((sub) => sub.setName("balance").setDescription("View your loyalty points."))
+      .addSubcommand((sub) => sub
+        .setName("adjust").setDescription("Add or remove a customer's points.")
+        .addUserOption((o) => o.setName("user").setDescription("Customer").setRequired(true))
+        .addIntegerOption((o) => o.setName("points").setDescription("Positive to add, negative to remove").setRequired(true))))
     .addSubcommand((sub) => sub
       .setName("configure")
       .setDescription("Set a channel or role used by Elvion.")
