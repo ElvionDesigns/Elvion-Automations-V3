@@ -9,16 +9,16 @@ const panelChoices = Object.keys(definitions).map((value) => ({
 const commands = [
   new SlashCommandBuilder()
     .setName("ping")
-    .setDescription("Check whether Elvion Automations V3 is responding."),
+    .setDescription("Check whether Crystal Designs is responding."),
   new SlashCommandBuilder()
-    .setName("elvion")
-    .setDescription("Manage Elvion Automations V3.")
+    .setName("crystal")
+    .setDescription("Manage Crystal Designs.")
     .addSubcommand((sub) => sub
       .setName("setup")
       .setDescription("Show the server setup checklist."))
     .addSubcommand((sub) => sub
       .setName("panel")
-      .setDescription("Publish an Elvion panel.")
+      .setDescription("Publish an Crystal Designs panel.")
       .addStringOption((option) => option
         .setName("type")
         .setDescription("Which panel should be published?")
@@ -93,7 +93,7 @@ const commands = [
         .addIntegerOption((o) => o.setName("points").setDescription("Positive to add, negative to remove").setRequired(true))))
     .addSubcommand((sub) => sub
       .setName("configure")
-      .setDescription("Set a channel or role used by Elvion.")
+      .setDescription("Set a channel or role used by Crystal Designs.")
       .addStringOption((option) => option
         .setName("setting")
         .setDescription("Which server setting do you want to configure?")
