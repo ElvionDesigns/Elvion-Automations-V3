@@ -15,7 +15,26 @@ const definitions = {
   },
   commissions: {
     title: "Elvion Commissions",
-    description: "Commission work from our team. Choose from ERLC Liveries, Aircraft Liveries, Graphics, Discord Assets and Branding. Our team has completed **{completed} commissions**.",
+    description: "
+🎨 Graphics Design
+R$50–R$300 per design
+
+🚘 Custom Liveries
+R$100–R$400 per livery
+
+📸 Photography
+R$20 per photo
+
+💬 Discord Assets
+R$30-R$250 per asset
+
+🤖 Bot Development
+R$250–R$800 depending on requirements
+
+™️ Branding
+R$50–R$800+ depending on requirements.
+
+Our team has completed **{completed} commissions**.",
     button: ["Start a Commission", "commissions:start"]
   },
   marketplace: {
