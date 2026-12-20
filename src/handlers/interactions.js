@@ -109,7 +109,6 @@ async function handleInteraction(interaction, client, logger) {
     }
 
     if (interaction.customId === "dmflow:helpline") {
-      await interaction.deferUpdate();
       try { await createTicketFromDM(interaction, client, "helpline"); }
       catch (error) { await interaction.followUp({ content: error.message, ephemeral: true }); }
       return;
