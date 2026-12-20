@@ -22,11 +22,12 @@ A Discord-first automation platform for Elvion Designs.
 2. Configure them with `/elvion configure` using Helpline Category and Commissions Category.
 3. Configure Support Team Role and Commission Providers Role.
 4. Configure Reviews Channel if you want customer ratings posted publicly.
-5. Publish the Helpline and Commissions panels with `/elvion panel`.
+5. Configure Audit Logs Channel if you want ticket creation, claims, closure and ratings recorded.
+6. Publish the Helpline and Commissions panels with `/elvion panel`.
 6. Customers press a panel button, receive a DM menu, and select Helpline or a commission type. Commission requests collect details in a modal.
 7. Tickets are created in the configured category. Staff claim or close them; closing requests a 1–5 star customer rating. After rating, the ticket channel is deleted.
 
-The bot needs permission to manage channels, send messages, view channels, read message history, and use application commands. Enable the Message Content privileged intent in the Discord Developer Portal so DM text can be relayed. Customers must allow DMs from the bot/server.
+The bot needs permission to manage channels, send messages, view channels, read message history, and use application commands. The `/elvion` command is available to members, but management subcommands are protected by an in-bot Manage Server permission check; `/elvion loyalty balance` is public. Enable the Message Content privileged intent in the Discord Developer Portal so DM text can be relayed. Customers must allow DMs from the bot/server.
 
 ## First available commands
 - `/ping` — check bot responsiveness.
@@ -46,6 +47,7 @@ The Main Store panel's Browse button displays the active product catalogue. Each
 - The Marketplace panel's Browse button displays the active packages.
 - `/elvion loyalty balance` — any server member can check their points.
 - `/elvion loyalty adjust` — administrators can add or deduct points.
+- Ticket lifecycle events (opened, claimed, closed for rating and rated/completed) are sent to the configured Audit Logs Channel.
 
 Marketplace package checkout, Robux payment verification, scheduled ad publication, and automatic loyalty rewards/redemption are not yet active. Loyalty balances are stored persistently in MongoDB; staff adjustments are currently the only way points are added or removed.
 
