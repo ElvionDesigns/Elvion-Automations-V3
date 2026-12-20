@@ -10,7 +10,7 @@ async function writeAuditLog(client, guildId, action, actorId, details = {}) {
     if (!channel || !channel.isTextBased()) return;
     const embed = new EmbedBuilder()
       .setColor(0x397fc4)
-      .setTitle("Elvion Audit Log")
+      .setTitle("Crystal Designs Audit Log")
       .addFields(
         { name: "Action", value: String(action).slice(0, 256), inline: true },
         { name: "Performed by", value: actorId ? `<@!${actorId}> (${actorId})` : "System", inline: true },
@@ -20,7 +20,7 @@ async function writeAuditLog(client, guildId, action, actorId, details = {}) {
     await channel.send({ embeds: [embed] });
   } catch (error) {
     // Audit logging must never interrupt the action being recorded.
-    console.error("Elvion audit log failed:", error.message);
+    console.error("Crystal Designs audit log failed:", error.message);
   }
 }
 
