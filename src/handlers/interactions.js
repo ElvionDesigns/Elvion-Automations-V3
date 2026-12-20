@@ -299,6 +299,20 @@ async function handleInteraction(interaction, client, logger) {
       return;
     }
 
+    if (interaction.customId === "store:browse") {
+      const products = await Product.find({ guildId: interaction.guildId, active: true }).sort({ createdAt: -1 }).limit(10);
+      if (!products.length) return interaction.reply({ content: "The Main Store catalogue is empty at the moment. Please check back soon.", ephemeral: true });
+      const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion Main Store")
+        .setDescription("Browse our available products below. Purchases currently open the linked Roblox Gamepass; automatic purchase verification and delivery are still being integrated.")
+        .addFields(products.map((product) => ({
+          name: `${product.name} • R${product.priceRobux.toLocaleString("en-GB")}`,
+          value: `${product.description ? product.description.slice(0, 500) + "\\n" : ""}[View Gamepass](https://www.roblox.com/game-pass/${product.gamepassId}) • ${product.category}`
+        })))
+        .setFooter({ text: `Showing ${products.length} product(s) • Elvion Main Store` })
+        .setTimestamp();
+      return interaction.reply({ embeds: [embed], ephemeral: true });
+    }
+
     const notices = {
       "verification:start": "Dock verification will be enabled once the Dock API credentials and verified callback flow are configured.",
       "marketplace:browse": "Marketplace checkout is not enabled yet.",
