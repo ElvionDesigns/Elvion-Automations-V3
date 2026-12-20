@@ -38,7 +38,7 @@ async function openTicket({ client, user, guildId, type, commissionType, details
   if (!category || category.type !== ChannelType.GuildCategory) throw new Error("The configured ticket category no longer exists.");
 
   const existing = await Ticket.findOne({
-    guildId, userId: user.id, type, status: { $in: ["open", "claimed", "awaiting_rating"] }
+    guildId, userId: user.id, status: { $in: ["open", "claimed", "awaiting_rating"] }
   });
   if (existing) {
     const existingChannel = await guild.channels.fetch(existing.channelId).catch(() => null);
