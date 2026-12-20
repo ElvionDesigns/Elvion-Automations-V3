@@ -5,12 +5,12 @@ const BRAND = 0x397fc4;
 const definitions = {
   verification: {
     title: "Elvion Verification",
-    description: "Connect and verify your Roblox account using our official verification provider.",
+    description: "Securely link your Roblox account to your Discord profile through Elvion’s verification process. Complete the check with our verification provider to receive access to verified-member features.",
     button: ["Start Verification", "verification:start"]
   },
   helpline: {
     title: "Elvion Helpline",
-    description: "Need help? Press the button below to start a private conversation with our Support Team. You will chat with staff through your DMs.",
+    description: "Our Support Team is here to help with questions, account issues and order enquiries. Open a private support request below and continue the conversation conveniently through your DMs. Your messages are relayed to the support team so you can get assistance without discussing private details in public channels.",
     button: ["Open Helpline", "helpline:start"]
   },
   commissions: {
@@ -39,42 +39,42 @@ Our team has completed **{completed} commissions**.",
   },
   marketplace: {
     title: "Elvion Marketplace",
-    description: "Promote your community with our advertising services. Browse available advertisement packages and submit an order.",
+    description: "Give your community more visibility with Elvion advertising. Explore our available promotion packages, compare what each option includes and submit an order when you’re ready. From server pings to custom-channel promotions, choose the exposure that suits your needs.",
     button: ["Browse Marketplace", "marketplace:browse"]
   },
   store: {
     title: "Elvion Main Store",
-    description: "Browse Elvion products and packages. Product listings include their price, details and Roblox Gamepass purchase information.",
+    description: "Explore products available from the Elvion team in one place. Each listing provides the product information and price, with its Roblox Gamepass details for purchase. Choose a product to view its details and follow the listed purchase instructions.",
     button: ["Browse Products", "store:browse"]
   },
   customer: {
     title: "Customer Dashboard",
-    description: "View your order history, commission progress, ticket history, loyalty points and customer information.",
+    description: "Your Elvion account at a glance. Check your orders and their progress, keep track of commission activity, review your support history and see your loyalty points. Use your dashboard whenever you need to check on your purchases or customer activity.",
     button: ["Open My Dashboard", "customer:open"]
   },
   reviews: {
     title: "Elvion Reviews",
-    description: "Share feedback about your experience with Elvion. Verified order reviews contribute to individual provider ratings.",
+    description: "Your feedback helps the Elvion community make informed decisions and helps our team improve. Leave an honest review about your experience, the service you received and the final result. Eligible verified reviews also contribute to individual provider ratings.",
     button: ["Leave a Review", "reviews:start"]
   },
   staff: {
     title: "Staff Dashboard",
-    description: "Staff members can access their assigned work, completed commissions, ratings and activity statistics.",
+    description: "A central workspace for Elvion staff. Keep track of your assigned work, completed commissions, customer feedback and personal performance statistics. Use your dashboard to stay organised and monitor your contribution to the team.",
     button: ["Open Staff Dashboard", "staff:open"]
   },
   applications: {
     title: "Join the Elvion Team",
-    description: "Interested in joining our team? Read the requirements and submit a staff application for review.",
+    description: "Want to become part of Elvion? Find out more about joining the team and submit an application for our staff team to review. Tell us about your experience, skills and how you could contribute. Applications are reviewed by the appropriate team members.",
     button: ["Apply Here", "applications:start"]
   },
   giveaways: {
     title: "Elvion Giveaways",
-    description: "View active giveaways and enter using the buttons on each giveaway post.",
+    description: "Take a look at the giveaways currently running across Elvion. Open an active giveaway to check its prize, rules and closing information, then enter using the entry button on the giveaway post. Keep an eye out for new opportunities to take part.",
     button: ["View Giveaways", "giveaways:view"]
   },
   analytics: {
     title: "Elvion Analytics",
-    description: "Authorised staff can review sales, Robux revenue, orders, commission performance and staff statistics.",
+    description: "An overview of Elvion’s performance for authorised staff. Review sales activity, Robux revenue, order progress, commission figures and staff statistics to understand what is happening across the service. Access is restricted to team members with the appropriate permissions.",
     button: ["Open Analytics", "analytics:open"]
   }
 };
