@@ -25,7 +25,7 @@ async function beginPrivateMenu(interaction) {
   );
   try {
     await interaction.user.send({
-      content: "Welcome to Elvion Support! What can we help you with today? Choose an option below.",
+      content: "Welcome to Crystal Designs Support! What can we help you with today? Choose an option below.",
       components: [row]
     });
     return interaction.reply({ content: "I've sent you a private message to get started. Check your Discord DMs!", ephemeral: true });
@@ -37,7 +37,7 @@ async function beginPrivateMenu(interaction) {
 async function createTicketFromDM(interaction, client, type, commissionType, details) {
   const config = await GuildConfig.findOne({ guildId: interaction.guildId || process.env.DISCORD_GUILD_ID });
   const guildId = interaction.guildId || process.env.DISCORD_GUILD_ID;
-  if (!guildId) throw new Error("The Elvion server has not been configured. Set DISCORD_GUILD_ID in Railway.");
+  if (!guildId) throw new Error("The Crystal Designs server has not been configured. Set DISCORD_GUILD_ID in Railway.");
   const { ticket, channel } = await openTicket({
     client, user: interaction.user, guildId, type, commissionType, details
   });
@@ -54,7 +54,7 @@ async function handleInteraction(interaction, client, logger) {
       return interaction.reply({ content: `Pong! WebSocket latency: ${Math.round(client.ws.ping)}ms`, ephemeral: true });
     }
 
-    if (interaction.commandName === "elvion") {
+    if (interaction.commandName === "crystal") {
       const subcommand = interaction.options.getSubcommand();
       const groupName = interaction.options.getSubcommandGroup(false);
       if (!(groupName === "loyalty" && subcommand === "balance") &&
@@ -83,10 +83,10 @@ async function handleInteraction(interaction, client, logger) {
           const packages = await MarketplacePackage.find({ guildId: interaction.guildId, active: true }).sort({ priceRobux: 1 }).limit(25);
           if (!packages.length) return interaction.reply({ content: "There are no active Marketplace packages to post.", ephemeral: true });
           const labels = { here_ad: "@here Ping Advertisement", everyone_ad: "@everyone Ping Advertisement", here_giveaway: "@here Ping Giveaway", everyone_giveaway: "@everyone Ping Giveaway", custom_channel: "Custom Channel" };
-          const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion Marketplace")
+          const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Crystal Designs Marketplace")
             .setDescription("Choose from our server advertising packages. Orders and scheduled publishing will be enabled after purchase verification is connected.")
             .addFields(packages.map((item) => ({ name: `${item.name} • R${item.priceRobux.toLocaleString("en-GB")}`, value: `${labels[item.kind]} • ${item.durationMinutes} minutes\\n${item.description || "Advertisement package"}` })))
-            .setFooter({ text: "Elvion Marketplace" }).setTimestamp();
+            .setFooter({ text: "Crystal Designs Marketplace" }).setTimestamp();
           const message = await channel.send({ embeds: [embed] });
           return interaction.reply({ content: `Published ${packages.length} Marketplace package(s) in ${channel}.`, ephemeral: true });
         }
@@ -95,7 +95,7 @@ async function handleInteraction(interaction, client, logger) {
       if (groupName === "loyalty") {
         if (subcommand === "balance") {
           const account = await LoyaltyAccount.findOne({ guildId: interaction.guildId, userId: interaction.user.id });
-          return interaction.reply({ content: `You have **${account?.points || 0}** Elvion loyalty points.`, ephemeral: true });
+          return interaction.reply({ content: `You have **${account?.points || 0}** Crystal Designs loyalty points.`, ephemeral: true });
         }
         if (subcommand === "adjust") {
           const user = interaction.options.getUser("user", true);
@@ -160,13 +160,13 @@ async function handleInteraction(interaction, client, logger) {
           const product = await Product.findOne({ guildId: interaction.guildId, name, active: true });
           if (!product) return interaction.reply({ content: "I couldn't find an active product with that name.", ephemeral: true });
           const embed = new EmbedBuilder().setColor(0x397fc4).setTitle(product.name)
-            .setDescription(product.description || "Available from the Elvion Main Store.")
+            .setDescription(product.description || "Available from the Crystal Designs Main Store.")
             .addFields(
               { name: "Price", value: `R${product.priceRobux.toLocaleString("en-GB")}`, inline: true },
               { name: "Category", value: product.category, inline: true },
               { name: "Seller", value: `<@!${product.sellerId}>`, inline: true },
               { name: "Purchase", value: `[Open Roblox Gamepass](https://www.roblox.com/game-pass/${product.gamepassId})` }
-            ).setFooter({ text: `Elvion Main Store • Product ${product.id}` }).setTimestamp();
+            ).setFooter({ text: `Crystal Designs Main Store • Product ${product.id}` }).setTimestamp();
           if (product.imageUrl) embed.setImage(product.imageUrl);
           const message = await channel.send({ embeds: [embed] });
           product.postChannelId = channel.id;
@@ -179,7 +179,7 @@ async function handleInteraction(interaction, client, logger) {
       if (subcommand === "setup") {
         const config = await GuildConfig.findOne({ guildId: interaction.guildId }).lean();
         const panelCount = config?.panels ? Object.keys(config.panels).length : 0;
-        const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion V3 • Server Setup")
+        const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Crystal Designs V3 • Server Setup")
           .setDescription("Configure the ticket categories, staff roles and public panels before opening customer workflows.")
           .addFields(
             { name: "Published panels", value: String(panelCount), inline: true },
@@ -187,7 +187,7 @@ async function handleInteraction(interaction, client, logger) {
             { name: "Configured channels", value: String(Object.values(config?.channels || {}).filter(Boolean).length), inline: true },
             { name: "Configured roles", value: String(Object.values(config?.roles || {}).filter(Boolean).length), inline: true },
             { name: "Ticket setup", value: `Helpline category: ${config?.channels?.helplineCategoryId ? "Configured" : "Missing"}\nCommissions category: ${config?.channels?.commissionsCategoryId ? "Configured" : "Missing"}\nSupport role: ${config?.roles?.supportRoleId ? "Configured" : "Missing"}\nCommission provider role: ${config?.roles?.commissionProvidersRoleId ? "Configured" : "Missing"}` }
-          ).setFooter({ text: "Elvion Automations • V3" }).setTimestamp();
+          ).setFooter({ text: "Crystal Designs • V3" }).setTimestamp();
         return interaction.reply({ embeds: [embed], ephemeral: true });
       }
 
@@ -230,7 +230,7 @@ async function handleInteraction(interaction, client, logger) {
     if (interaction.customId === "verification:start") {
       await interaction.deferReply({ ephemeral: true });
       try {
-        if (!interaction.guildId) return interaction.editReply("Start verification inside the Elvion server.");
+        if (!interaction.guildId) return interaction.editReply("Start verification inside the Crystal Designs server.");
         const config = await GuildConfig.findOne({ guildId: interaction.guildId });
         if (!config?.roles?.verifiedRoleId) return interaction.editReply("An administrator must configure the Verified Member Role first.");
         const existing = await Verification.findOne({ guildId: interaction.guildId, discordId: interaction.user.id, status: "pending", expiresAt: { $gt: new Date() } });
@@ -312,7 +312,7 @@ async function handleInteraction(interaction, client, logger) {
       await interaction.message.edit({ components: [ticketControls(ticket.id, true)] });
       await interaction.reply({ content: `You claimed this ticket. The customer will be notified.`, ephemeral: true });
       const customer = await client.users.fetch(ticket.userId).catch(() => null);
-      if (customer) await customer.send(`Your Elvion ticket has been claimed by ${interaction.user.tag}. They will reply here shortly.`).catch(() => {});
+      if (customer) await customer.send(`Your Crystal Designs ticket has been claimed by ${interaction.user.tag}. They will reply here shortly.`).catch(() => {});
       return;
     }
 
@@ -336,7 +336,7 @@ async function handleInteraction(interaction, client, logger) {
       );
       const customer = await client.users.fetch(ticket.userId).catch(() => null);
       if (customer) await customer.send({
-        content: `Your Elvion ${ticket.type === "helpline" ? "Helpline" : "commission"} ticket is ready to close. Please rate your experience from 1 to 5 stars. Your rating helps us improve.`,
+        content: `Your Crystal Designs ${ticket.type === "helpline" ? "Helpline" : "commission"} ticket is ready to close. Please rate your experience from 1 to 5 stars. Your rating helps us improve.`,
         components: [stars]
       }).catch(() => {});
       await interaction.reply({ content: "The customer has been asked to rate this ticket. It will close automatically once they submit a rating.", ephemeral: true });
@@ -398,7 +398,7 @@ async function handleInteraction(interaction, client, logger) {
           if (panelMessage) await panelMessage.edit(buildPanel("commissions", updatedConfig.commissionCompleted));
         }
       }
-      await interaction.update({ content: `Thank you for rating Elvion ${rating}/5. Your ticket is now closed.`, components: [] });
+      await interaction.update({ content: `Thank you for rating Crystal Designs ${rating}/5. Your ticket is now closed.`, components: [] });
       const channel = await client.channels.fetch(ticket.channelId).catch(() => null);
       if (channel) {
         await channel.send(`Ticket closed after customer rating: ${rating}/5. This channel will now be deleted.`);
@@ -411,7 +411,7 @@ async function handleInteraction(interaction, client, logger) {
       const packages = await MarketplacePackage.find({ guildId: interaction.guildId, active: true }).sort({ priceRobux: 1 }).limit(10);
       if (!packages.length) return interaction.reply({ content: "There are no Marketplace packages available right now.", ephemeral: true });
       const labels = { here_ad: "@here Ping Advertisement", everyone_ad: "@everyone Ping Advertisement", here_giveaway: "@here Ping Giveaway", everyone_giveaway: "@everyone Ping Giveaway", custom_channel: "Custom Channel" };
-      const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion Marketplace")
+      const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Crystal Designs Marketplace")
         .setDescription("Available advertising packages. Checkout and scheduled publishing are not active yet.")
         .addFields(packages.map((item) => ({ name: `${item.name} • R${item.priceRobux.toLocaleString("en-GB")}`, value: `${labels[item.kind]} • ${item.durationMinutes} minutes\\n${item.description || "Advertisement package"}` })))
         .setTimestamp();
@@ -421,13 +421,13 @@ async function handleInteraction(interaction, client, logger) {
     if (interaction.customId === "store:browse") {
       const products = await Product.find({ guildId: interaction.guildId, active: true }).sort({ createdAt: -1 }).limit(10);
       if (!products.length) return interaction.reply({ content: "The Main Store catalogue is empty at the moment. Please check back soon.", ephemeral: true });
-      const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Elvion Main Store")
+      const embed = new EmbedBuilder().setColor(0x397fc4).setTitle("Crystal Designs Main Store")
         .setDescription("Browse our available products below. Purchases currently open the linked Roblox Gamepass; automatic purchase verification and delivery are still being integrated.")
         .addFields(products.map((product) => ({
           name: `${product.name} • R${product.priceRobux.toLocaleString("en-GB")}`,
           value: `${product.description ? product.description.slice(0, 500) + "\\n" : ""}[View Gamepass](https://www.roblox.com/game-pass/${product.gamepassId}) • ${product.category}`
         })))
-        .setFooter({ text: `Showing ${products.length} product(s) • Elvion Main Store` })
+        .setFooter({ text: `Showing ${products.length} product(s) • Crystal Designs Main Store` })
         .setTimestamp();
       return interaction.reply({ embeds: [embed], ephemeral: true });
     }
