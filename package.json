@@ -1,8 +1,8 @@
 {
-  "name": "elvion-automations-v3",
+  "name": "crystal-designs-automations-v3",
   "version": "3.0.0",
   "private": true,
-  "description": "Elvion Automations V3 — Discord-based business automation platform.",
+  "description": "Crystal Designs — Discord-based business automation platform.",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
