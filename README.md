@@ -40,6 +40,10 @@ The bot needs permission to manage channels, send messages, view channels, read 
 
 The Main Store panel's Browse button displays the active product catalogue. Each product listing links to its configured Roblox Gamepass. Automatic purchase verification, order matching and DM delivery are not yet enabled; do not advertise this as automated checkout until the Roblox purchase integration is implemented and tested.
 
+## Dock verification
+
+Set `DOCKSYS_API_KEY` and `DOCK_PID` in Railway Variables, then configure the Verified Member Role with `/elvion configure` and publish the `verification` panel. Members open the Dock link and press **I've verified**; the bot checks the Dock session before assigning the role. Never commit or share the API key. Uses `POST /api/v1/verify/session` and `GET /api/v1/verify/session/{sid}`.
+
 ## Marketplace and loyalty foundation
 - `/elvion marketplace add` — create @here, @everyone, giveaway, or custom-channel packages with a Robux price and duration.
 - `/elvion marketplace delete` — deactivate a package.
