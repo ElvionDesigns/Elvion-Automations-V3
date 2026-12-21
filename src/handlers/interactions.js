@@ -168,11 +168,26 @@ async function handleInteraction(interaction, client, logger) {
               { name: "Purchase", value: `[Open Roblox Gamepass](https://www.roblox.com/game-pass/${product.gamepassId})` }
             ).setFooter({ text: `Crystal Designs Main Store • Product ${product.id}` }).setTimestamp();
           if (product.imageUrl) embed.setImage(product.imageUrl);
-          const message = await channel.send({ embeds: [embed] });
-          product.postChannelId = channel.id;
-          product.postMessageId = message.id;
+          let postedIn;
+          if (channel.type === ChannelType.GuildForum) {
+            const thread = await channel.threads.create({
+              name: product.name.slice(0, 100),
+              message: { embeds: [embed] },
+              reason: `Crystal Designs Main Store product post: ${product.name}`
+            });
+            product.postChannelId = channel.id;
+            product.postMessageId = thread.id;
+            postedIn = thread;
+          } else if (channel.type === ChannelType.GuildText) {
+            const message = await channel.send({ embeds: [embed] });
+            product.postChannelId = channel.id;
+            product.postMessageId = message.id;
+            postedIn = channel;
+          } else {
+            return interaction.reply({ content: "Please choose a normal text channel or a forum channel.", ephemeral: true });
+          }
           await product.save();
-          return interaction.reply({ content: `Posted **${product.name}** in ${channel}.`, ephemeral: true });
+          return interaction.reply({ content: `Posted **${product.name}** in ${postedIn}.`, ephemeral: true });
         }
       }
 
