@@ -58,7 +58,7 @@ const commands = [
         .setName("post")
         .setDescription("Post a product to a channel.")
         .addStringOption((o) => o.setName("name").setDescription("Product name").setRequired(true))
-        .addChannelOption((o) => o.setName("channel").setDescription("Channel to post the product in").addChannelTypes(ChannelType.GuildText).setRequired(true))))
+        .addChannelOption((o) => o.setName("channel").setDescription("Channel to post the product in").addChannelTypes(ChannelType.GuildText, ChannelType.GuildForum).setRequired(true))))
     .addSubcommandGroup((group) => group
       .setName("marketplace")
       .setDescription("Manage Marketplace advertisement packages.")
