@@ -164,22 +164,31 @@ async function handleInteraction(interaction, client, logger) {
             .addFields(
               { name: "Price", value: `R${product.priceRobux.toLocaleString("en-GB")}`, inline: true },
               { name: "Category", value: product.category, inline: true },
-              { name: "Seller", value: `<@!${product.sellerId}>`, inline: true },
-              { name: "Purchase", value: `[Open Roblox Gamepass](https://www.roblox.com/game-pass/${product.gamepassId})` }
+              { name: "Seller", value: `<@!${product.sellerId}>`, inline: true }
             ).setFooter({ text: `Crystal Designs Main Store • Product ${product.id}` }).setTimestamp();
           if (product.imageUrl) embed.setImage(product.imageUrl);
+          const productButtons = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+              .setLabel("Product Link")
+              .setStyle(ButtonStyle.Link)
+              .setURL(`https://www.roblox.com/game-pass/${product.gamepassId}`),
+            new ButtonBuilder()
+              .setCustomId(`product:verify:${product.id}`)
+              .setLabel("Buy / Verify Purchase")
+              .setStyle(ButtonStyle.Success)
+          );
           let postedIn;
           if (channel.type === ChannelType.GuildForum) {
             const thread = await channel.threads.create({
               name: product.name.slice(0, 100),
-              message: { embeds: [embed] },
+              message: { embeds: [embed], components: [productButtons] },
               reason: `Crystal Designs Main Store product post: ${product.name}`
             });
             product.postChannelId = channel.id;
             product.postMessageId = thread.id;
             postedIn = thread;
           } else if (channel.type === ChannelType.GuildText) {
-            const message = await channel.send({ embeds: [embed] });
+            const message = await channel.send({ embeds: [embed], components: [productButtons] });
             product.postChannelId = channel.id;
             product.postMessageId = message.id;
             postedIn = channel;
@@ -242,6 +251,18 @@ async function handleInteraction(interaction, client, logger) {
   }
 
   if (interaction.isButton()) {
+    if (interaction.customId.startsWith("product:verify:")) {
+      const productId = interaction.customId.split(":")[2];
+      const product = await Product.findOne({ _id: productId, guildId: interaction.guildId, active: true });
+      if (!product) {
+        return interaction.reply({ content: "This product is no longer available.", ephemeral: true });
+      }
+      return interaction.reply({
+        content: `Your purchase check for **${product.name}** has been requested. Automated Roblox purchase verification is not connected yet, so I cannot confirm ownership or deliver the product at this stage. Please don't send payment details or claim a purchase has been verified.`,
+        ephemeral: true
+      });
+    }
+
     if (interaction.customId === "verification:start") {
       await interaction.deferReply({ ephemeral: true });
       try {
